@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#eef3fb" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#070b14" media="(prefers-color-scheme: dark)" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-title" content="今日面板" />
+    <title>工作生活面板</title>
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
+    <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
+    <link rel="stylesheet" href="./styles/app.css" />
+  </head>
+  <body>
+    <div id="app">
+      <aside class="sidebar">
+        <div class="brand">
+          <span class="brand-mark">☀</span>
+          <span class="brand-text">今日面板</span>
+        </div>
+        <nav class="nav" id="nav">
+          <a class="nav-item" data-page="home" href="#/home"><span class="nav-dot"></span>首页</a>
+          <a class="nav-item" data-page="plan" href="#/plan"><span class="nav-dot"></span>计划</a>
+          <a class="nav-item" data-page="fitness" href="#/fitness"><span class="nav-dot"></span>健身</a>
+          <a class="nav-item" data-page="diet" href="#/diet"><span class="nav-dot"></span>饮食</a>
+          <a class="nav-item" data-page="play" href="#/play"><span class="nav-dot"></span>娱乐</a>
+          <a class="nav-item" data-page="money" href="#/money"><span class="nav-dot"></span>记账</a>
+        </nav>
+        <div class="nav-footer">
+          <a class="nav-item nav-settings" data-page="settings" href="#/settings"><span class="nav-dot"></span>设置</a>
+          <p class="hint">快捷键 G + H/P/F/D/E/M</p>
+        </div>
+      </aside>
+      <main id="main" class="main" tabindex="-1">
+        <div class="content">
+          <div class="card">
+            <div id="boot-status">正在加载本地数据…</div>
+          </div>
+        </div>
+      </main>
+    </div>
+    <div id="toast-root" class="toast-root" aria-live="polite"></div>
+    <script src="./lib/sql.js/sql-wasm.js"></script>
+    <script type="module" src="./js/local/boot.mjs"></script>
+  </body>
+</html>

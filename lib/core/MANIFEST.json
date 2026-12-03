@@ -1,0 +1,20 @@
+{
+  "files": [
+    "db/time.mjs",
+    "db/helpers.mjs",
+    "db/schema.mjs",
+    "db/seed.mjs",
+    "http/errors.mjs",
+    "http/router.mjs",
+    "modules/plan.mjs",
+    "modules/memo.mjs",
+    "modules/fitness.mjs",
+    "modules/fitnessPresets.mjs",
+    "modules/diet.mjs",
+    "modules/play.mjs",
+    "modules/finance.mjs",
+    "modules/settings.mjs",
+    "modules/dashboard.mjs",
+    "modules/undo.mjs"
+  ]
+}
