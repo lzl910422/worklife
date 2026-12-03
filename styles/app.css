@@ -1018,6 +1018,9 @@ input::placeholder { color: var(--text-3); }
   #app {
     display: flex;
     flex-direction: column;
+    /* 关键：桌面是 align-items:flex-start（侧栏不拉伸），
+       竖排后必须改成 stretch，否则导航条/内容会缩成内容宽度、右边留一大截 */
+    align-items: stretch;
     height: 100vh;
     height: 100dvh;
     min-height: 0;
