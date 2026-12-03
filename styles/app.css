@@ -939,6 +939,49 @@ input::placeholder { color: var(--text-3); }
 
 .hidden { display: none !important; }
 
+/* ---------- 收纳标签（贵州常吃 / 最近常吃） ---------- */
+.chip-panel { display: flex; flex-direction: column; gap: 8px; }
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  align-self: flex-start;
+  padding: 6px 12px;
+  border: 1px solid var(--stroke-soft);
+  border-radius: var(--radius-pill);
+  background: var(--glass-soft);
+  color: var(--text-2);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+}
+
+.chip:hover { background: var(--glass-strong); color: var(--text); }
+
+.chip[aria-expanded="true"] {
+  color: var(--primary);
+  background: var(--primary-soft);
+  border-color: transparent;
+}
+
+.chip-count {
+  min-width: 18px;
+  padding: 0 5px;
+  border-radius: var(--radius-pill);
+  background: var(--primary-soft);
+  color: var(--primary);
+  font-size: 11px;
+  line-height: 18px;
+  text-align: center;
+}
+
+.chip-caret { font-size: 10px; opacity: 0.7; transition: transform 0.2s ease; }
+.chip[aria-expanded="true"] .chip-caret { transform: rotate(180deg); }
+
+.chip-body { display: flex; flex-wrap: wrap; gap: 6px; }
+
 /* 滚动条 */
 ::-webkit-scrollbar { width: 10px; height: 10px; }
 ::-webkit-scrollbar-thumb {
@@ -955,36 +998,61 @@ input::placeholder { color: var(--text-3); }
   .grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
+/* 手机 / 窄屏：整页不滚动，只有内容区滚动，导航固定在屏幕底部。
+   这样无论浏览器地址栏怎么收起，底部导航都不会跟着页面滚走。 */
 @media (max-width: 900px) {
-  #app { flex-direction: column; gap: 14px; padding: 12px; }
+  html, body { height: 100%; overflow: hidden; }
 
-  .sidebar {
-    position: sticky;
-    top: 12px;
-    width: 100%;
-    flex: none;
-    height: auto;
-    flex-direction: row;
-    align-items: center;
-    gap: 10px;
-    padding: 10px 12px;
-    border-radius: 22px;
-    overflow-x: auto;
-    z-index: 20;
+  #app {
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    height: 100dvh;
+    min-height: 0;
+    gap: 0;
+    padding: 0;
   }
 
-  .brand { padding: 0 4px; white-space: nowrap; }
-  .brand-text { display: none; }
-  .nav { flex-direction: row; gap: 3px; }
-  .nav-item { padding: 7px 10px; font-size: 13px; white-space: nowrap; }
+  .main {
+    order: 1;
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior: contain;
+    padding: calc(10px + env(safe-area-inset-top, 0px)) 10px 16px;
+  }
+
+  .sidebar {
+    order: 2;
+    position: static;
+    width: auto;
+    height: auto;
+    max-height: none;
+    flex: 0 0 auto;
+    flex-direction: row;
+    align-items: center;
+    gap: 4px;
+    margin: 6px 10px calc(6px + env(safe-area-inset-bottom, 0px));
+    padding: 7px 8px;
+    border-radius: 24px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    z-index: 30;
+  }
+
+  .brand { display: none; }
+  .nav { flex: 1; flex-direction: row; justify-content: space-between; gap: 2px; }
+  .nav-item { flex: 1 0 auto; justify-content: center; padding: 10px 6px; font-size: 12px; min-height: 44px; border-radius: 16px; white-space: nowrap; }
   .nav-dot { display: none; }
-  .nav-footer { margin: 0 0 0 auto; padding: 0; border: 0; }
+  .nav-footer { margin: 0; padding: 0; border: 0; flex: 0 0 auto; }
   .nav-footer .hint { display: none; }
 
-  .main { padding: 4px 2px 50px; }
   .page-title { font-size: 22px; }
   .grid-2, .grid-3 { grid-template-columns: 1fr; }
   .grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+
+  .toast-root { bottom: calc(96px + env(safe-area-inset-bottom, 0px)); }
 }
 
 @media (max-width: 560px) {
@@ -996,51 +1064,13 @@ input::placeholder { color: var(--text-3); }
 }
 
 @media (max-width: 720px) {
-  #app {
-    display: block;
-    padding: 10px 10px calc(100px + env(safe-area-inset-bottom, 0px));
-  }
-
   .sidebar {
-    position: fixed;
-    left: 10px;
-    right: 10px;
-    bottom: calc(10px + env(safe-area-inset-bottom, 0px));
-    top: auto;
-    width: auto;
-    flex: none;
-    max-height: none;
-    flex-direction: row;
-    align-items: center;
-    padding: 7px 8px;
-    border-radius: 24px;
-    overflow-x: auto;
-    z-index: 60;
+    margin: 4px 8px calc(4px + env(safe-area-inset-bottom, 0px));
+    padding: 6px;
+    border-radius: 22px;
   }
 
-  .brand { display: none; }
-
-  .nav {
-    flex: 1;
-    flex-direction: row;
-    gap: 2px;
-    justify-content: space-between;
-  }
-
-  .nav-item {
-    flex: 1 0 auto;
-    justify-content: center;
-    padding: 10px 6px;
-    font-size: 12px;
-    min-height: 44px;
-    border-radius: 16px;
-  }
-
-  .nav-dot { display: none; }
-  .nav-footer { margin: 0; padding: 0; border: 0; flex: 0 0 auto; }
-  .nav-footer .hint { display: none; }
-
-  .main { padding: 0 2px; }
+  .main { padding: calc(10px + env(safe-area-inset-top, 0px)) 10px 14px; }
   .page-head { padding: 2px 4px 0; gap: 8px; }
   .page-title { font-size: 21px; }
   .page-sub { font-size: 12px; }
@@ -1058,7 +1088,6 @@ input::placeholder { color: var(--text-3); }
   .item-actions { opacity: 1; }
   input, select, textarea { font-size: 16px; }
   .cat-bar .cat-amount { width: 96px; }
-  .toast-root { bottom: calc(100px + env(safe-area-inset-bottom, 0px)); }
 }
 
 @media (max-width: 420px) {

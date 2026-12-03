@@ -11,6 +11,39 @@ const MEALS = [
   ['snack', '加餐'],
 ];
 
+/**
+ * 收纳标签：默认收起，点标题展开内容。
+ * 用于「贵州常吃」「最近常吃」这类快捷入口，避免一打开表单就铺满屏幕。
+ */
+export function panelHtml({ key, label, count = 0, body = '', open = false }) {
+  const badge = count > 0 ? `<span class="chip-count">${count}</span>` : '';
+  return `
+    <div class="chip-panel" data-panel="${key}">
+      <button class="chip" type="button" data-act="toggle-panel" data-panel-key="${key}" aria-expanded="${open ? 'true' : 'false'}">
+        <span>${label}</span>${badge}<span class="chip-caret">▾</span>
+      </button>
+      <div class="chip-body${open ? '' : ' hidden'}" data-panel-body="${key}">${body}</div>
+    </div>`;
+}
+
+/**
+ * 绑定收纳标签的展开/收起。
+ * @param {object} root      容器（支持 querySelector / querySelectorAll）
+ * @param {(key:string, open:boolean)=>void} [onChange] 状态变化回调
+ */
+export function bindPanels(root, onChange) {
+  root.querySelectorAll('[data-act="toggle-panel"]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const key = btn.dataset.panelKey;
+      const body = root.querySelector(`[data-panel-body="${key}"]`);
+      const open = btn.getAttribute('aria-expanded') !== 'true';
+      btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+      if (body) body.classList.toggle('hidden', !open);
+      if (onChange) onChange(key, open);
+    });
+  });
+}
+
 function pct(current, target) {
   if (!target) return 0;
   return Math.min(100, Math.round((current / target) * 100));
@@ -75,6 +108,7 @@ function addFormHtml(mealKey) {
         <button class="btn btn-sm" data-act="close-add" type="button">关闭</button>
       </div>
       <div data-featured></div>
+      <div data-recent></div>
       <div class="list" data-food-results></div>
       <div class="add-row hidden" data-portion-row>
         <span class="small" data-picked-name></span>
@@ -244,21 +278,49 @@ export async function mountDiet(root, { meal } = {}) {
       renderResults(res.items);
     };
 
-    // 贵州常吃：打开表单时展示常用成品食物快捷入口
+    // 贵州常吃：收进「收纳标签」里，默认收起，点开才显示快捷入口
     (async () => {
       const box = form.querySelector('[data-featured]');
       if (!box) return;
       const res = await guard(api.get('/api/foods/featured'));
       if (!res || res.items.length === 0) return;
-      box.innerHTML = `
-        <div class="small muted" style="margin-bottom:4px">贵州常吃（点一下填入份量）</div>
-        <div class="row" style="gap:6px;margin-bottom:8px">
-          ${res.items.map((f) => `<button class="btn btn-sm" type="button" data-featured-id="${f.id}">${esc(f.name)}</button>`).join('')}
-        </div>`;
+      box.innerHTML = panelHtml({
+        key: 'featured',
+        label: '贵州常吃',
+        count: res.items.length,
+        body: res.items
+          .map((f) => `<button class="btn btn-sm" type="button" data-featured-id="${f.id}">${esc(f.name)}</button>`)
+          .join(''),
+      });
+      bindPanels(box);
       box.querySelectorAll('[data-featured-id]').forEach((btn) => {
         btn.addEventListener('click', () => {
           const id = Number(btn.dataset.featuredId);
           pickFood(res.items.find((f) => f.id === id));
+        });
+      });
+    })();
+
+    // 最近常吃：最近记录过的 10 种食物，同样收在标签里，点一下直接选用
+    (async () => {
+      const box = form.querySelector('[data-recent]');
+      if (!box) return;
+      const res = await guard(api.get('/api/foods/recent'));
+      if (!res || res.items.length === 0) return;
+      box.innerHTML = panelHtml({
+        key: 'recent',
+        label: '最近常吃',
+        count: res.items.length,
+        body: res.items
+          .map((f) => `<button class="btn btn-sm" type="button" data-recent-id="${f.id}">${esc(f.name)}</button>`)
+          .join(''),
+      });
+      bindPanels(box);
+      box.querySelectorAll('[data-recent-id]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const id = Number(btn.dataset.recentId);
+          const food = res.items.find((f) => f.id === id);
+          if (food) pickFood(food);
         });
       });
     })();
