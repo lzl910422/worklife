@@ -1,6 +1,7 @@
 // 应用骨架：哈希路由、导航高亮、快捷键
 import { showToast } from './ui.mjs';
 import { resetDate, store } from './store.mjs';
+import { setupNavAutoHide } from './nav.mjs';
 
 import { mountHome } from './pages/home.mjs';
 import { mountPlan } from './pages/plan.mjs';
@@ -109,6 +110,13 @@ if (!globalThis.__WORKLIFE_NO_BOOT__) {
   if (!location.hash) {
     location.hash = '#/home';
   }
+
+  // 手机版：内容向下滚动（手指上滑）时收起底部导航，向上滚动再显示
+  setupNavAutoHide({
+    main,
+    sidebar: document.querySelector('.sidebar'),
+    raf: (fn) => (typeof requestAnimationFrame === 'function' ? requestAnimationFrame(fn) : setTimeout(fn, 16)),
+  });
   render().catch((err) => {
     console.error(err);
     main.innerHTML = `<div class="content"><div class="error-box">初始化失败：${String(err.message || err)}</div></div>`;

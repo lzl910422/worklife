@@ -1,6 +1,6 @@
 // 工作生活面板 PWA Service Worker
 // 目的：首次访问后缓存全部静态资源，之后断网也能打开（数据本来就在本地）
-const VERSION = 'v2';
+const VERSION = 'v3';
 const CACHE = `worklife-${VERSION}`;
 const PRECACHE = [
   './phone.html',

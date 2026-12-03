@@ -11,6 +11,9 @@ const MEALS = [
   ['snack', '加餐'],
 ];
 
+// 快捷胶囊：四个餐次 + 收藏
+export const QUICK_GROUPS = [...MEALS, ['favorite', '收藏']];
+
 /**
  * 收纳标签：默认收起，点标题展开内容。
  * 用于「贵州常吃」「最近常吃」这类快捷入口，避免一打开表单就铺满屏幕。
@@ -107,14 +110,15 @@ function addFormHtml(mealKey) {
         <input type="search" class="grow" data-food-search placeholder="搜索食物，例如：鸡胸肉、米饭、酸汤鱼…" autocomplete="off" />
         <button class="btn btn-sm" data-act="close-add" type="button">关闭</button>
       </div>
+      <div data-quick></div>
       <div data-featured></div>
-      <div data-recent></div>
       <div class="list" data-food-results></div>
       <div class="add-row hidden" data-portion-row>
         <span class="small" data-picked-name></span>
         <label class="small row">数量 <input type="number" min="0.1" step="1" value="100" data-portion style="width:90px" /></label>
         <span class="small muted" data-unit>克</span>
         <button class="btn btn-primary btn-sm" data-act="add-entry" type="button">加入</button>
+        <button class="btn btn-sm btn-ghost" data-act="favorite-food" type="button">放入收藏</button>
       </div>
       <div class="row">
         <button class="btn btn-sm btn-ghost" data-act="open-food-form" type="button">找不到？手动添加食物</button>
@@ -237,6 +241,20 @@ export async function mountDiet(root, { meal } = {}) {
     search.focus();
     let timer = null;
 
+    // 快捷胶囊状态：四个餐次各最近 10 条 + 收藏
+    const quick = { meals: {}, favorites: [], open: null };
+    const quickBox = form.querySelector('[data-quick]');
+    const quickItems = (key) => (key === 'favorite' ? quick.favorites : quick.meals[key] || []);
+
+    // 「放入收藏」按钮跟随当前选中的食物
+    const syncFavBtn = () => {
+      const btn = form.querySelector('[data-act="favorite-food"]');
+      if (!btn) return;
+      const on = Boolean(state.picked) && quick.favorites.some((f) => f.id === state.picked.id);
+      btn.textContent = on ? '已收藏' : '放入收藏';
+      btn.classList.toggle('active', on);
+    };
+
     // 选中某个食物后展示份量输入
     const pickFood = (food) => {
       state.picked = food;
@@ -246,6 +264,7 @@ export async function mountDiet(root, { meal } = {}) {
       form.querySelector('[data-unit]').textContent = food.unit;
       form.querySelector('[data-portion]').focus();
       form.querySelector('[data-portion]').select();
+      syncFavBtn();
     };
 
     const renderResults = (items) => {
@@ -301,29 +320,62 @@ export async function mountDiet(root, { meal } = {}) {
       });
     })();
 
-    // 最近常吃：最近记录过的 10 种食物，同样收在标签里，点一下直接选用
-    (async () => {
-      const box = form.querySelector('[data-recent]');
-      if (!box) return;
-      const res = await guard(api.get('/api/foods/recent'));
-      if (!res || res.items.length === 0) return;
-      box.innerHTML = panelHtml({
-        key: 'recent',
-        label: '最近常吃',
-        count: res.items.length,
-        body: res.items
-          .map((f) => `<button class="btn btn-sm" type="button" data-recent-id="${f.id}">${esc(f.name)}</button>`)
-          .join(''),
+    // 快捷胶囊：早餐/午餐/晚餐/加餐 各最近 10 条 + 收藏，点一条直接选用
+    const renderQuick = () => {
+      if (!quickBox) return;
+      const chips = QUICK_GROUPS.map(([key, label]) => {
+        const count = quickItems(key).length;
+        const open = quick.open === key;
+        return `<button class="chip" type="button" data-quick-chip="${key}" data-count="${count}" aria-expanded="${open}"${count ? '' : ' disabled'}>${label}<span class="chip-count">${count}</span></button>`;
+      }).join('');
+      let body = '';
+      if (quick.open) {
+        const items = quickItems(quick.open);
+        body = `<div class="chip-body quick-body" data-quick-body="${quick.open}">${
+          items.length
+            ? items
+                .map((f) => `<button class="btn btn-sm" type="button" data-quick-food="${f.id}">${esc(f.name)}</button>`)
+                .join('')
+            : '<span class="small muted">这里还是空的</span>'
+        }</div>`;
+      }
+      quickBox.innerHTML = `<div class="quick-bar">${chips}</div>${body}`;
+      quickBox.querySelectorAll('[data-quick-chip]').forEach((chip) => {
+        chip.addEventListener('click', () => {
+          const key = chip.dataset.quickChip;
+          quick.open = quick.open === key ? null : key;
+          renderQuick();
+        });
       });
-      bindPanels(box);
-      box.querySelectorAll('[data-recent-id]').forEach((btn) => {
+      quickBox.querySelectorAll('[data-quick-food]').forEach((btn) => {
         btn.addEventListener('click', () => {
-          const id = Number(btn.dataset.recentId);
-          const food = res.items.find((f) => f.id === id);
+          const food = quickItems(quick.open).find((f) => f.id === Number(btn.dataset.quickFood));
           if (food) pickFood(food);
         });
       });
-    })();
+    };
+
+    const loadQuick = async () => {
+      const res = await guard(api.get('/api/diet/quick-foods'));
+      if (!res) return;
+      quick.meals = res.meals || {};
+      quick.favorites = res.favorites || [];
+      renderQuick();
+      syncFavBtn();
+    };
+
+    // 把当前选中的食物放进 / 移出「收藏」胶囊
+    form.querySelector('[data-act="favorite-food"]').addEventListener('click', async () => {
+      if (!state.picked) return;
+      const on = quick.favorites.some((f) => f.id === state.picked.id);
+      const url = `/api/foods/${state.picked.id}/favorite`;
+      const res = await guard(on ? api.del(url) : api.post(url));
+      if (!res) return;
+      showToast(on ? '已移出收藏' : '已放入收藏');
+      await loadQuick();
+    });
+
+    loadQuick();
 
     search.addEventListener('input', () => {
       clearTimeout(timer);

@@ -982,6 +982,18 @@ input::placeholder { color: var(--text-3); }
 
 .chip-body { display: flex; flex-wrap: wrap; gap: 6px; }
 
+/* 快捷胶囊：一排 5 个（早/午/晚/加餐/收藏），点开在下方展开条目 */
+.quick-bar { display: flex; flex-wrap: wrap; gap: 6px; }
+.quick-bar .chip {
+  flex: 1 1 0;
+  justify-content: center;
+  align-self: stretch;
+  min-width: 0;
+  padding: 6px 8px;
+}
+.quick-bar .chip:disabled { opacity: 0.45; cursor: default; }
+.quick-body { margin-top: 8px; }
+
 /* 滚动条 */
 ::-webkit-scrollbar { width: 10px; height: 10px; }
 ::-webkit-scrollbar-thumb {
@@ -1039,13 +1051,32 @@ input::placeholder { color: var(--text-3); }
     overflow-x: auto;
     overflow-y: hidden;
     z-index: 30;
+    transition: transform 0.24s ease, opacity 0.22s ease;
+  }
+
+  /* 手指上滑（内容向下滚）时收起，向下滚/回到顶部时回来 */
+  .sidebar.nav-hidden {
+    transform: translateY(calc(100% + 18px));
+    opacity: 0;
+    pointer-events: none;
   }
 
   .brand { display: none; }
-  .nav { flex: 1; flex-direction: row; justify-content: space-between; gap: 2px; }
-  .nav-item { flex: 1 0 auto; justify-content: center; padding: 10px 6px; font-size: 12px; min-height: 44px; border-radius: 16px; white-space: nowrap; }
+  /* 用 display:contents 把 6 个主项和「设置」摊平成同一行，
+     7 个按钮等宽铺满整条（横屏也不会缩在左边） */
+  .nav,
+  .nav-footer { display: contents; }
+  .nav-item {
+    flex: 1 1 0;
+    min-width: 0;
+    justify-content: center;
+    padding: 10px 2px;
+    font-size: 12px;
+    min-height: 44px;
+    border-radius: 14px;
+    white-space: nowrap;
+  }
   .nav-dot { display: none; }
-  .nav-footer { margin: 0; padding: 0; border: 0; flex: 0 0 auto; }
   .nav-footer .hint { display: none; }
 
   .page-title { font-size: 22px; }
