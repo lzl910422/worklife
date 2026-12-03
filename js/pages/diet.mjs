@@ -14,6 +14,12 @@ const MEALS = [
 // 快捷胶囊：四个餐次 + 收藏
 export const QUICK_GROUPS = [...MEALS, ['favorite', '收藏']];
 
+// 胶囊里点一下直接入库时的默认份量：克/毫升按 100，其余（个/碗/份…）按 1
+export function defaultQuickAmount(food) {
+  const unit = String((food && food.unit) || '克').trim().toLowerCase();
+  return ['克', 'g', 'ml', '毫升'].includes(unit) ? 100 : 1;
+}
+
 /**
  * 收纳标签：默认收起，点标题展开内容。
  * 用于「贵州常吃」「最近常吃」这类快捷入口，避免一打开表单就铺满屏幕。
@@ -208,6 +214,7 @@ export async function mountDiet(root, { meal } = {}) {
     picked: null,
     foodFormOpen: false,
     query: '',
+    quickOpen: null,
   };
 
   async function load() {
@@ -221,7 +228,7 @@ export async function mountDiet(root, { meal } = {}) {
     if (!data) return;
     state.data = data;
     render();
-    if (state.openMeal) openAddForm(state.openMeal);
+    if (state.openMeal) openAddForm(state.openMeal, { focus: false });
   }
 
   function render() {
@@ -230,7 +237,7 @@ export async function mountDiet(root, { meal } = {}) {
     bind();
   }
 
-  function openAddForm(mealKey) {
+  function openAddForm(mealKey, { focus = true } = {}) {
     const slot = root.querySelector(`[data-add-slot="${mealKey}"]`);
     if (!slot) return;
     state.openMeal = mealKey;
@@ -238,11 +245,11 @@ export async function mountDiet(root, { meal } = {}) {
     slot.innerHTML = addFormHtml(mealKey);
     const form = slot.querySelector('[data-add-form]');
     const search = form.querySelector('[data-food-search]');
-    search.focus();
+    if (focus) search.focus();
     let timer = null;
 
-    // 快捷胶囊状态：四个餐次各最近 10 条 + 收藏
-    const quick = { meals: {}, favorites: [], open: null };
+    // 快捷胶囊状态：四个餐次各最近 10 条 + 收藏（展开状态跨刷新保留）
+    const quick = { meals: {}, favorites: [], open: state.quickOpen || null };
     const quickBox = form.querySelector('[data-quick]');
     const quickItems = (key) => (key === 'favorite' ? quick.favorites : quick.meals[key] || []);
 
@@ -265,6 +272,30 @@ export async function mountDiet(root, { meal } = {}) {
       form.querySelector('[data-portion]').focus();
       form.querySelector('[data-portion]').select();
       syncFavBtn();
+    };
+
+    // 点胶囊里的食物：按默认份量直接记一笔，可撤销
+    const mealLabel = (MEALS.find(([key]) => key === mealKey) || [mealKey, mealKey])[1];
+    const quickAdd = async (food) => {
+      const amount = defaultQuickAmount(food);
+      const res = await guard(api.post('/api/meals', {
+        date: state.date,
+        meal: mealKey,
+        foodId: food.id,
+        amount,
+      }));
+      if (!res) return;
+      showToast(`已加入${mealLabel} · ${food.name} ${amount}${food.unit}`, {
+        duration: 5000,
+        action: {
+          label: '撤销',
+          run: async () => {
+            await guard(api.del(`/api/meals/${res.id}`));
+            await reload();
+          },
+        },
+      });
+      await reload();
     };
 
     const renderResults = (items) => {
@@ -344,13 +375,14 @@ export async function mountDiet(root, { meal } = {}) {
         chip.addEventListener('click', () => {
           const key = chip.dataset.quickChip;
           quick.open = quick.open === key ? null : key;
+          state.quickOpen = quick.open;
           renderQuick();
         });
       });
       quickBox.querySelectorAll('[data-quick-food]').forEach((btn) => {
         btn.addEventListener('click', () => {
           const food = quickItems(quick.open).find((f) => f.id === Number(btn.dataset.quickFood));
-          if (food) pickFood(food);
+          if (food) quickAdd(food);
         });
       });
     };
